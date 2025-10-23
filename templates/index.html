@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Web Scraper Control</title>
+    <style>
+        body { font-family: Arial; background: #f5f5f5; padding: 40px; }
+        form, .progress { background: #fff; padding: 20px; border-radius: 10px; max-width: 400px; margin: auto; }
+        label { display: block; margin-top: 10px; }
+        input, select { width: 100%; padding: 8px; margin-top: 5px; }
+        button { margin-top: 15px; padding: 10px; width: 100%; background: #4CAF50; color: white; border: none; cursor: pointer; }
+        button:hover { background: #45a049; }
+        #progressBarContainer { margin-top: 20px; background: #eee; border-radius: 20px; height: 25px; overflow: hidden; }
+        #progressBar { height: 100%; width: 0%; background: #4CAF50; text-align: center; color: white; transition: width 0.5s; }
+        #statusText { text-align: center; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2 align="center">🕵️‍♂️ Google Scraper Panel</h2>
+
+    <form id="scraperForm">
+        <label>Keyword:</label>
+        <input type="text" name="keyword" required placeholder="e.g. dentist berlin">
+
+        <label>Language:</label>
+        <input type="text" name="language" value="de" placeholder="e.g. de">
+
+        <label>Limit (10–50):</label>
+        <select name="limit" required>
+            {% for i in range(10, 51, 10) %}
+            <option value="{{ i }}">{{ i }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Start Scraping 🚀</button>
+    </form>
+
+    <div class="progress" style="display:none;">
+        <div id="progressBarContainer">
+            <div id="progressBar"></div>
+        </div>
+        <div id="statusText">Starting...</div>
+    </div>
+
+    <script>
+        const form = document.getElementById('scraperForm');
+        const progressDiv = document.querySelector('.progress');
+        const progressBar = document.getElementById('progressBar');
+        const statusText = document.getElementById('statusText');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const res = await fetch('/run', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.status === 'started') {
+                form.style.display = 'none';
+                progressDiv.style.display = 'block';
+                pollProgress();
+            }
+        });
+
+        async function pollProgress() {
+            const res = await fetch('/progress');
+            const data = await res.json();
+            progressBar.style.width = data.percent + '%';
+            statusText.innerText = `${data.message} (${data.completed || 0}/${data.total || 0})`;
+
+            if (data.running) {
+                setTimeout(pollProgress, 1000);
+            } else {
+                statusText.innerText = "✅ Scraping Completed!";
+                const newBtn = document.createElement("button");
+                newBtn.innerText = "Start New Scraping";
+                newBtn.style.marginTop = "10px";
+                newBtn.onclick = () => { location.reload(); };
+                document.querySelector(".progress").appendChild(newBtn);
+            }
+        }
+    </script>
+</body>
+</html>
